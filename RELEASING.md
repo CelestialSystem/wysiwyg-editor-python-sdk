@@ -42,15 +42,28 @@ python -m twine upload dist/*
 twine asks for credentials. Use `__token__` as the username and a PyPI API token as the
 password, or set them in `~/.pypirc`. Never commit a token or a `.pypirc`.
 
+## Which version, and from which branch
+
+The first PyPI release is the version on `master` after the release branch merges (6.0.0 for
+the current RC). Sync Version sets that version in both `bower.json` and `pyproject.toml` when
+it opens the release PR against `master`, so nothing needs bumping by hand before the upload.
+
+A workflow that's only started by hand shows up in the Actions tab once it's on the default
+branch, so the upload is run from `master`, after the release is merged and the GitHub release
+is created. Merging a release PR doesn't publish to PyPI by itself.
+
 ## From GitHub Actions
 
-The **Publish to PyPI** workflow builds and checks the package on every pull request that
-touches it. To upload, run it by hand from the Actions tab and pick `testpypi` or `pypi`.
-It needs, set once by a maintainer:
+The **Publish to PyPI** workflow builds and checks the package and runs the tests on Python
+3.10, 3.12 and 3.15 on every pull request that touches it. To upload, run it by hand from the
+Actions tab on `master` and pick `testpypi` or `pypi`. The upload job refuses to run from any
+other branch.
 
-- the repository secrets `TEST_PYPI_API_TOKEN` and `PYPI_API_TOKEN`;
-- the environments `testpypi` and `pypi`. Add required reviewers on `pypi` so an upload
-  waits for approval.
+It uploads with [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/), so there's
+no API token stored in the repository. Set up once by a maintainer:
 
-Merging a release PR does not publish to PyPI. Run the workflow after the GitHub release
-is created.
+- On PyPI and on TestPyPI, add a trusted publisher for `froala/wysiwyg-editor-python-sdk`, workflow
+  `publish-pypi.yml`, with the environment `pypi` (on PyPI) or `testpypi` (on TestPyPI). Before the
+  first upload the project doesn't exist yet, so add it as a "pending" publisher.
+- In the repository settings, create the environments `pypi` and `testpypi`, each with required
+  reviewers and limited to the `master` branch, so every upload waits for an approval.

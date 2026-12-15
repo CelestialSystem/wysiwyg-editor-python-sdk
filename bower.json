@@ -9,7 +9,7 @@
     "python",
     "sdk"
   ],
-  "license": "https://froala.com/wysiwyg-editor/terms/",
+  "license": "MIT",
   "ignore": [
     "**/.*",
     "node_modules",

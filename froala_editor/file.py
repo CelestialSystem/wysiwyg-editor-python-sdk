@@ -1,7 +1,5 @@
 import os
-import time
-import hashlib
-import sys
+import secrets
 from .utils import Utils
 from wand.image import Image
 
@@ -38,9 +36,7 @@ class File(object):
         extension = '.' + extension if extension else ''
 
         # Generate new random name.
-
-        sha1 = hashlib.sha1(str(time.time()).encode('utf-8')).hexdigest()
-        routeFilename = fileRoute + sha1 + extension
+        routeFilename = fileRoute + secrets.token_hex(16) + extension
 
         fullNamePath = Utils.getServerPath() +  routeFilename
 
@@ -64,14 +60,19 @@ class File(object):
         return response
 
     @staticmethod
-    def delete(src):
+    def delete(src, folder = None):
         """
-        Delete file from disk.
+        Delete file from disk. Only a file inside the server path, or inside
+        folder when it is given, is deleted; anything else is ignored.
         Parameters:
             src: string
+            folder: string optional, the upload folder, e.g. '/public/'
         """
 
-        filePath = Utils.getServerPath() + src
+        serverPath = Utils.getServerPath()
+        filePath = serverPath + src
+        if not Utils.isInside(serverPath + (folder or ''), filePath):
+            return
         try:
             os.remove(filePath)
         except OSError:

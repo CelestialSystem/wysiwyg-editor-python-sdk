@@ -39,13 +39,14 @@ class Image(object):
         return File.upload(req, fileRoute, options)
 
     @staticmethod
-    def delete(src):
+    def delete(src, folder = None):
         """
-        Delete image from disk.
+        Delete image from disk. See File.delete.
         Parameters:
             src: string
+            folder: string optional, the upload folder, e.g. '/public/'
         """
-        return File.delete(src)
+        return File.delete(src, folder)
 
     @staticmethod
     def list(folderPath, thumbPath = None):

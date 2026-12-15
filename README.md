@@ -32,7 +32,7 @@ The examples were checked on Python 3.15 with Django 6.1, Flask 3.1 and Pyramid 
 
  * Go to `flask_examples` directory.
  * `$ python server.py` to start a server at `http://localhost:5000/`.
- * Start it with `python server.py` rather than `flask run`: the SDK saves uploads relative to the script that started the server.
+ * Start it with `python server.py` rather than `flask run`, or set the upload folder as described in [Where uploads are saved](#where-uploads-are-saved).
 
 5. To run Pyramid examples (`pip install pyramid`):
 
@@ -47,6 +47,35 @@ from froala_editor import File, Image, S3
 from froala_editor import DjangoAdapter, FlaskAdapter, PyramidAdapter
 # Or make a custom adapter for your framework.
 ```
+
+## Where uploads are saved
+
+Upload, delete and image-list paths such as `/public/` are relative to a base folder. By default
+that's the folder of the script that started Python (`sys.argv[0]`), which is right for
+`python manage.py runserver` or `python server.py`. Under gunicorn, uWSGI, mod_wsgi or `flask run`
+the start script lives somewhere else, so uploads would go to the wrong place. **In production, set
+the base folder** once at startup:
+
+```python
+from froala_editor.utils import Utils
+
+Utils.setServerPath('/path/to/your/app')
+```
+
+Pass the upload folder to the delete calls, so a request can only delete files inside it:
+
+```python
+File.delete(request.POST['src'], '/public/')
+```
+
+Without it, delete still refuses anything outside the base folder.
+
+## Using it with django-froala-editor
+
+This SDK and [`django-froala-editor`](https://pypi.org/project/django-froala-editor/) both install a
+top-level package named `froala_editor`. Installing both in the same environment makes one overwrite
+the other without any warning from pip. Use one or the other: `django-froala-editor` for the Django
+form widget, or this SDK when you write your own upload views.
 
 ## Releasing
 

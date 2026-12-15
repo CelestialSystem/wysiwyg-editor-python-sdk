@@ -66,14 +66,46 @@ class Utils(object):
         """
         return os.path.splitext(filename)[1][1:]
 
+    # Set with setServerPath(). None means the folder of the script that started Python.
+    serverPath = None
+
+    @staticmethod
+    def setServerPath(path):
+        """
+        Set the folder that upload, delete and list paths are relative to.
+        Set it when the app runs under gunicorn, uWSGI, mod_wsgi or any server
+        whose start script is not in the app folder.
+        Parameters:
+            path: string, or None to go back to the default
+        """
+        Utils.serverPath = os.path.abspath(path) if path is not None else None
+
     @staticmethod
     def getServerPath():
         """
-        Get the path where the server has started.
+        Get the folder that upload, delete and list paths are relative to:
+        the one set with setServerPath(), otherwise the folder of the script
+        that started Python.
         Return:
             string: serverPath
         """
+        if Utils.serverPath is not None:
+            return Utils.serverPath
         return os.path.abspath(os.path.dirname(sys.argv[0]))
+
+    @staticmethod
+    def isInside(folder, path):
+        """
+        Check that a path, once symlinks and '..' are resolved, is inside a folder.
+        Parameters:
+            folder: string
+            path: string
+        Return:
+            boolean
+        """
+        folder = os.path.realpath(folder)
+        path = os.path.realpath(path)
+        return path != folder and os.path.commonpath([folder, path]) == folder
 
     @staticmethod
     def isFileValid(filename, mimetype, allowedExts, allowedMimeTypes):

@@ -1,7 +1,5 @@
 import os
-import time
-import hashlib
-import sys
+import secrets
 from .utils import Utils
 from wand.image import Image
 from froala_editor import File
@@ -39,9 +37,7 @@ class Video(object):
         extension = '.' + extension if extension else ''
 
         # Generate new random name.
-
-        sha1 = hashlib.sha1(str(time.time()).encode('utf-8')).hexdigest()
-        routeFilename = fileRoute + sha1 + extension
+        routeFilename = fileRoute + secrets.token_hex(16) + extension
 
         fullNamePath = Utils.getServerPath() +  routeFilename
 
@@ -65,10 +61,11 @@ class Video(object):
         return response
 
     @staticmethod
-    def delete(src):
+    def delete(src, folder = None):
         """
-        Delete video from disk.
+        Delete video from disk. See File.delete.
         Parameters:
             src: string
+            folder: string optional, the upload folder, e.g. '/public/'
         """
-        return File.delete(src)
+        return File.delete(src, folder)

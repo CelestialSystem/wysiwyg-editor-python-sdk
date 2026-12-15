@@ -121,7 +121,7 @@ def upload_image_resize(request):
 def delete_file(request):
     src = request.POST.get('src', '')
     try:
-      File.delete(src)
+      File.delete(src, '/public/')
       return HttpResponse('ok', content_type="application/json")
     except:
       raise Exception('Could not delete file')
@@ -130,7 +130,7 @@ def delete_file(request):
 def delete_image(request):
     src = request.POST.get('src', '')
     try:
-      Image.delete(src)
+      Image.delete(src, '/public/')
       return HttpResponse('ok', content_type="application/json")
     except:
       raise Exception('Could not delete image')
@@ -138,7 +138,7 @@ def delete_image(request):
 def delete_video(request):
     src = request.POST.get('src', '')
     try:
-      Video.delete(src)
+      Video.delete(src, '/public/')
       return HttpResponse('ok', content_type="application/json")
     except:
       raise Exception('Could not delete video')

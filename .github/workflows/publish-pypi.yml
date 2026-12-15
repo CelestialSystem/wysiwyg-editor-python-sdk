@@ -1,8 +1,9 @@
 name: Publish to PyPI – Python SDK
 
-# Builds the package and checks it on every pull request. Uploads only when
-# started by hand from the Actions tab, to TestPyPI or PyPI. Nothing here runs
-# on a merge or a GitHub release, so a release is never published by accident.
+# Builds the package, checks it and runs the tests on every pull request.
+# Uploads only when started by hand from the Actions tab on master, to TestPyPI
+# or PyPI, through PyPI Trusted Publishing (no API token). Nothing here runs on
+# a merge or a GitHub release, so a release is never published by accident.
 
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
       - 'README.md'
       - 'LICENSE'
       - 'bower.json'
+      - 'tests/**'
       - '.github/workflows/publish-pypi.yml'
   workflow_dispatch:
     inputs:
@@ -36,7 +38,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          python-version: '3.15'
 
       - name: Check pyproject.toml and bower.json versions match
         run: |
@@ -62,11 +64,48 @@ jobs:
           name: dist
           path: dist/
 
-  upload:
+  test:
     needs: build
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.12', '3.15']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install ImageMagick
+        run: sudo apt-get update && sudo apt-get install -y libmagickwand-dev
+
+      - name: Download build output
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Install the built wheel
+        run: python -m pip install dist/*.whl
+
+      # Run from tests/ so the installed wheel is imported, not the source folder.
+      - name: Run tests
+        working-directory: tests
+        run: python -m unittest discover -v
+
+  upload:
+    needs: [build, test]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    # The pypi and testpypi environments each need a required reviewer, and must
+    # match the trusted publisher set up for this workflow on PyPI and TestPyPI.
     environment: ${{ inputs.repository }}
+    permissions:
+      id-token: write
     steps:
       - name: Download build output
         uses: actions/download-artifact@v4
@@ -74,19 +113,12 @@ jobs:
           name: dist
           path: dist/
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.x'
+      - name: Upload to PyPI
+        if: inputs.repository == 'pypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
 
-      - name: Upload
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ inputs.repository == 'pypi' && secrets.PYPI_API_TOKEN || secrets.TEST_PYPI_API_TOKEN }}
-        run: |
-          python -m pip install --upgrade twine
-          if [ "${{ inputs.repository }}" = "pypi" ]; then
-            python -m twine upload dist/*
-          else
-            python -m twine upload --repository-url https://test.pypi.org/legacy/ dist/*
-          fi
+      - name: Upload to TestPyPI
+        if: inputs.repository == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/

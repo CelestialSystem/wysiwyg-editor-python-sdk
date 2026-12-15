@@ -134,7 +134,7 @@ def upload_video_validation():
 def delete_file():
     src = request.form.get('src')
     try:
-      File.delete(src)
+      File.delete(src, '/public/')
       return json.dumps('ok')
     except:
       raise Exception('Could not delete file')
@@ -143,7 +143,7 @@ def delete_file():
 def delete_image():
     src = request.form.get('src')
     try:
-      Image.delete(src)
+      Image.delete(src, '/public/')
       return json.dumps('ok')
     except:
       raise Exception('Could not delete image')
@@ -152,7 +152,7 @@ def delete_image():
 def delete_video():
     src = request.form.get('src')
     try:
-      Video.delete(src)
+      Video.delete(src, '/public/')
       return json.dumps('ok')
     except:
       raise Exception('Could not delete video')
